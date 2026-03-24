@@ -446,28 +446,35 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 function renderQ(){
   const q=S.quiz[S.qi];const tot=S.quiz.length;
   S.answered=false;
+  multiSel=new Set();
   document.getElementById('q-pf').style.width=(S.qi/tot*100)+'%';
   document.getElementById('q-num').textContent=`${S.qi+1}/${tot}`;
   document.getElementById('q-streak').textContent=`🔥 ${S.streak}`;
   document.getElementById('q-tags').innerHTML=`<span class="q-tag cat">${q.emoji} ${q.cat}</span>`;
   document.getElementById('q-text').textContent=q.q;
+  const isMulti = ansMode==='multi';
   const L=['A','B','C','D'];
   document.getElementById('answers').innerHTML=q.o.map((o,i)=>`
-    <button class="ans-btn" onclick="answer(${i})">
+    <button class="ans-btn" id="ans-${i}" onclick="${isMulti?'toggleMultiSel('+i+')':'answer('+i+')'}">
       <span class="ans-letter">${L[i]}</span><span>${o}</span>
     </button>`).join('');
   const fb=document.getElementById('fb');
   fb.style.display='none';fb.className='fb';
   document.getElementById('btn-next').classList.remove('show');
+  const hint=document.getElementById('multi-hint');
+  const checkBtn=document.getElementById('check-multi-btn');
+  if(hint) hint.classList.toggle('show',isMulti);
+  if(checkBtn) checkBtn.classList.toggle('show',isMulti);
 }
 
 function answer(idx){
   if(S.answered)return;S.answered=true;
   const q=S.quiz[S.qi];
-  document.querySelectorAll('.ans-btn').forEach(b=>b.disabled=true);
+  const btns=document.querySelectorAll('#answers .ans-btn');
+  btns.forEach(b=>b.disabled=true);
   const ok=idx===q.c;
-  document.querySelectorAll('.ans-btn')[idx].classList.add(ok?'correct':'wrong');
-  if(!ok)document.querySelectorAll('.ans-btn')[q.c].classList.add('correct');
+  btns[idx].classList.add(ok?'correct':'wrong');
+  if(!ok)btns[q.c].classList.add('correct');
   S.total++;
   if(ok){S.correct++;S.qC++;S.streak++;}else{S.qW.push(q);S.streak=0;}
   const fb=document.getElementById('fb');
@@ -547,27 +554,12 @@ function setMode(m){
 // ══════════════════════════════════════════
 // QUIZ – multi-select support
 // ══════════════════════════════════════════
-// Override renderQ to show multi hint
-const _origRenderQ = renderQ;
-function renderQ(){
-  multiSel = new Set();
-  _origRenderQ();
-  const isMulti = ansMode === 'multi';
-  const hint = document.getElementById('multi-hint');
-  const checkBtn = document.getElementById('check-multi-btn');
-  if(hint) hint.classList.toggle('show', isMulti);
-  if(checkBtn) checkBtn.classList.toggle('show', isMulti && !S.answered);
-  // In multi mode, clicks just toggle selection (override answer())
-  if(isMulti){
-    document.querySelectorAll('#answers .ans-btn').forEach((btn,i)=>{
-      btn.onclick = ()=>toggleMultiSel(i, btn, '#answers', 'check-multi-btn');
-    });
-  }
-}
 
-function toggleMultiSel(idx, btn, containerId, checkBtnId){
+function toggleMultiSel(idx){
   if(S.answered) return;
-  if(multiSel.has(idx)){ multiSel.delete(idx); btn.classList.remove('ms-sel'); btn.querySelector('.ans-letter').style.background=''; btn.querySelector('.ans-letter').style.color=''; }
+  const btn = document.getElementById('ans-'+idx);
+  if(!btn) return;
+  if(multiSel.has(idx)){ multiSel.delete(idx); btn.classList.remove('ms-sel'); }
   else { multiSel.add(idx); btn.classList.add('ms-sel'); }
 }
 
